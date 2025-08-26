@@ -6,6 +6,8 @@ pub fn build(b: *std.Build) void {
 
     const zigthesis_module = b.addModule("zigthesis", .{
         .root_source_file = b.path("src/zigthesis.zig"),
+        .target = target,
+        .optimize = optimize,
     });
 
     const utils_module = b.addModule("utils", .{
@@ -14,9 +16,11 @@ pub fn build(b: *std.Build) void {
 
     const exe = b.addExecutable(.{
         .name = "zigthesis",
-        .root_source_file = b.path("src/main.zig"),
-        .target = target,
-        .optimize = optimize,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
     });
 
     exe.root_module.addImport("zigthesis", zigthesis_module);
@@ -30,18 +34,17 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run all tests");
 
     const tests = b.addTest(.{
-        .root_source_file = b.path("tests/tests.zig"),
-        .target = target,
-        .optimize = optimize,
+        .root_module = zigthesis_module,
     });
-
     tests.root_module.addImport("zigthesis", zigthesis_module);
     tests.root_module.addImport("utils", utils_module);
 
     const internal_tests = b.addTest(.{
-        .root_source_file = b.path("src/zigthesis.zig"),
-        .target = target,
-        .optimize = optimize,
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/zigthesis.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
     });
 
     test_step.dependOn(&b.addRunArtifact(tests).step);
